@@ -1065,8 +1065,21 @@ function paintStatic(){
   $$('canvas[data-grain]').forEach(c=>{ if(!c._done && c.getBoundingClientRect().width){ paintGrainPanel(c,c.dataset.grain); c._done=true; } });
 }
 function applyTheme(t){ const root=document.documentElement; if(t) root.setAttribute('data-theme',t); const dark = t ? t==='dark' : matchMedia('(prefers-color-scheme: dark)').matches; $('#themeBtn use').setAttribute('href', dark?'#i-sun':'#i-moon'); }
+/* Generic WhatsApp buttons say which page they were tapped on, so the source shows in the chat */
+const WA_TOPICS={ '/wooden-furniture/':'wooden furniture', '/modular-kitchen-home-interior/':'modular kitchens & home interiors', '/lathe-works/':'lathe work',
+  '/wooden-sofa-legs/':'wooden sofa legs', '/wooden-pillars/':'wooden pillars', '/staircase-railing-balusters/':'staircase railings & balusters', '/mandir-wooden-pillars/':'mandir pillars', '/shop/':'your products' };
+const WA_PAGES={ '/':'Home', '/about/':'About Us', '/contact/':'Contact Us', '/team/':'Our Team', '/projects/':'Completed Projects', '/shop/':'Shop',
+  '/wooden-furniture/':'Wooden Furniture', '/modular-kitchen-home-interior/':'Modular Kitchen & Home Interior', '/lathe-works/':'Lathe Works',
+  '/wooden-sofa-legs/':'Wooden Sofa Legs', '/wooden-pillars/':'Wooden Pillars', '/staircase-railing-balusters/':'Staircase Railings', '/mandir-wooden-pillars/':'Mandir Pillars' };
+function waText(text){
+  if(!MPA) return text;
+  const path=location.pathname.replace(/index\.html$/,''), topic=WA_TOPICS[path], pageName=WA_PAGES[path]||'website';
+  const generic=/^Hi Amar Furniture,( I'd like to know more\.)?$/.test(text.trim());
+  const body=generic ? `Hi Amar Furniture, I'd like to know more${topic?` about ${topic}`:''}.` : text;
+  return `${body}\n(From website: ${pageName} page)`;
+}
 function fillStatic(){
-  $$('[data-wa]').forEach(a=>a.href=wa(a.dataset.wa));
+  $$('[data-wa]').forEach(a=>a.href=wa(waText(a.dataset.wa)));
   $$('[data-phone-text]').forEach(el=>el.textContent=CONFIG.phoneDisplay);
   $$('[data-address]').forEach(el=>el.textContent=CONFIG.address);
   $$('[data-hours]').forEach(el=>el.textContent=CONFIG.hours+', '+CONFIG.days);
@@ -1107,7 +1120,7 @@ function initAnalytics(){
   document.addEventListener('click',e=>{
     const a=e.target.closest('a,button'); if(!a) return;
     const href=a.getAttribute('href')||'';
-    if(href.startsWith('https://wa.me/')) track('whatsapp_click',{page:page(), label:(a.textContent||'').trim().slice(0,40)});
+    if(href.startsWith('https://wa.me/')) track('whatsapp_click',{page:page(), path:location.pathname, label:(a.textContent||'').trim().slice(0,40)});
     else if(href.startsWith('tel:')) track('call_click',{page:page()});
     else if(a.hasAttribute('data-directions')) track('directions_click',{page:page()});
     else if(a.hasAttribute('data-maps')) track('open_maps_click',{page:page()});
